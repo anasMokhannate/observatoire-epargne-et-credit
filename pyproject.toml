@@ -1,0 +1,18 @@
+[project]
+name = "morocco-savings-credit-monitor"
+version = "0.1.0"
+description = "Where Moroccan savings and bank credit are going: AMMC and Bank Al-Maghrib open data"
+requires-python = ">=3.11"
+# Dependencies are pinned in requirements.txt.
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+# Ruff's defaults plus import order (I), modern syntax (UP) and likely bugs (B)
+extend-select = ["I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

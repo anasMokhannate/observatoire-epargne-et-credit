@@ -1,0 +1,61 @@
+# Datasets collected from data.gov.ma (CKAN).
+# API: https://data.gov.ma/data/api/3/action/package_show?id=<dataset_id>
+# Page: https://data.gov.ma/data/fr/dataset/<dataset_id>
+# Licence for all entries: ODbL 1.0 (data.gov.ma)
+
+ammc_weekly_opcvm:
+  publisher: AMMC
+  parser: ammc_weekly
+  frequency: weekly
+  datasets:
+    - stat-hebdo-opcvm-2016
+    - stat-hebdo-opcvm-2017
+    - stat-hebdo-opcvm-2018
+    - stat-hebdo-opcvm-2019
+    - stat-hebdo-opcvm-2020
+    - stat-hebdo-opcvm-2021
+    - stat-hebdo-opcvm-2022
+    - stat-hebdo-opcvm-2023
+    - stat-hebdo-opcvm-2024
+    - stat-hebdo-opcvm-2025
+    - stat-hebdo-opcvm-2026
+
+bam_credit:
+  publisher: Bank Al-Maghrib
+  parser: bam_series
+  frequency: monthly
+  datasets:
+    - ventilation-du-credit-bancaire-par-objet-economique-dec-2001-a-sept-2023
+    - ventilation-du-credit-bancaire-par-secteur-institutionnel-dec-2001-a-sept-2023
+    - ventilation-croisee-du-credit-bancaire-par-objet-economique-et-par-secteur-institutionnel
+    - ventilation-croisee-des-credits-bancaires-par-objet-et-par-terme-dec-2006-a-sept-2023
+    - ventilation-des-credits-a-l-equipement-par-branche-d-activite
+    - ventilation-des-comptes-debiteurs-et-credits-de-tresorerie-par-branche-d-activite
+
+bam_credit_quarterly:
+  publisher: Bank Al-Maghrib
+  parser: bam_series
+  frequency: quarterly
+  datasets:
+    - ventilation-trimestrielle-des-credits-par-terme-et-par-branche-d-activite-dec-2006-a-sept-2023
+
+bam_monetary:
+  publisher: Bank Al-Maghrib
+  parser: bam_series
+  frequency: monthly
+  datasets:
+    - agregats-de-monnaie-dec-2001-a-sept-2023
+    - contreparties-de-m3-dec-2001-a-sept-2023
+    - agregats-de-placements-liquides-jan-2005-a-sept-2023
+    - compte-de-patrimoine-des-banques-dec-2001-a-sept-2023
+
+bam_fund_balance_sheets:   # used for the AMMC cross-check (Q6)
+  publisher: Bank Al-Maghrib
+  parser: bam_series
+  frequency: monthly
+  datasets:
+    - compte-de-patrimoine-des-opcvm-monetaires-jan-2005-a-sept-2023
+    - compte-de-patrimoine-des-opcvm-obligations-dec-2011-a-sept-2023
+    - compte-de-patrimoine-des-opcvm-actions-dec-2011-a-sept-2023
+    - compte-de-patrimoine-des-opcvm-diversifies-dec-2011-a-sept-2023
+    - compte-de-patrimoine-des-opcvm-autres-que-monetaires-jan-2005-a-sept-2023

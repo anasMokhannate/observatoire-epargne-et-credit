@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data (downloaded files)
+/data/
+
+# Personal notes, kept local
+/PROJECT_BRIEF.md
+/PROJECT_GUIDE.md

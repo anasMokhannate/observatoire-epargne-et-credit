@@ -1,0 +1,42 @@
+name: morocco-savings-credit-monitor
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+    ports:
+      # Reachable from this computer only, not from the network
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # -h: during its first start Postgres runs a temporary server without network access,
+      # which must not count as ready
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Not a server: docker compose run --rm pipeline python -m pipeline <command>
+  # Not a server: docker compose run --rm pipeline python -m pipeline <command>
+  pipeline:
+    build: .
+    profiles: [cli]   # keeps `docker compose up` from starting it
+    env_file: .env
+    environment:
+      # Address inside the Docker network; replaces the values of .env
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+    volumes:
+      - .:/app                    # code, config and data/raw
+      - ivy_cache:/home/app/.ivy2 # Spark's JDBC driver, downloaded once
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  ivy_cache:

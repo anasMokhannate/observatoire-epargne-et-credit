@@ -1,0 +1,18 @@
+# Download and Excel reading
+requests==2.34.2
+xlrd==2.0.2
+openpyxl==3.1.5
+pyyaml==6.0.5
+
+# PySpark 3.5 needs pandas 2 and numpy 1; pyarrow is required by applyInPandas
+pyspark==3.5.10
+pandas==2.3.3
+numpy==1.26.4
+pyarrow==17.0.0
+
+# Warehouse
+psycopg[binary]==3.3.10
+
+# Tests and lint
+pytest==9.2.0
+ruff==0.17.8

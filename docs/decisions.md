@@ -11,3 +11,12 @@
 | 2026-12-21 | `warehouse.py` never commits; the caller does | Ingestion and bronze need several writes in a single transaction. |
 | 2026-12-21 | Indexes on `file_id` added to `bronze.cells` and `bronze.texts` | Reloading a file starts by deleting its rows, which would otherwise scan the whole table. |
 | 2026-12-21 | Database tests use a real server and a throwaway database | `COPY` and DDL cannot be tested with a fake, and tests must not touch the warehouse. |
+| 2026-12-22 | The API client sets its User-Agent by assignment, not `setdefault` | `requests` already sets `python-requests/x.y`, so `setdefault` never sent the project's User-Agent. |
+| 2026-12-22 | The pause after each portal request stays at 2 seconds (brief: 1) | The full download happens once; being gentle with a public portal matters more than 9 minutes. |
+| 2026-12-22 | `xlsx` is recognised from the list of files inside the zip (`xl/workbook.xml`), not from its first 4 KB | Reliable, and a Word `.docx` is not mistaken for a workbook. |
+| 2026-12-22 | Stored file names come from the download URL, the display name being the fallback | The URL holds the name of the uploaded file and its real extension. |
+| 2026-12-22 | `raw.manifest.local_path` is relative to `data/raw/` | The same rows stay valid on the host, in the container and later on cloud storage. |
+| 2026-12-22 | Ingestion commits after each file | An interrupted run keeps its work; the next run resumes where it stopped. |
+| 2026-12-22 | A file found on disk without a manifest row is logged, not written again | It can only come from a run stopped between writing and committing; the bytes are the same since the path holds their hash. |
+| 2026-12-22 | `status` returns exit code 0 even when files are quarantined | It reports; the command that quarantines (`silver`) is the one that fails. |
+| 2026-12-22 | `--limit` picks the most recently *modified* files, as the brief says | Years before 2024 were uploaded in bulk in December 2024, so for them it picks an arbitrary week, not the last one. Fine for sampling layouts. |

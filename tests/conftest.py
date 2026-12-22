@@ -9,7 +9,7 @@ import psycopg
 import pytest
 from psycopg import sql
 
-from pipeline.warehouse import connect
+from pipeline.warehouse import connect, init_schema
 
 
 @pytest.fixture
@@ -37,3 +37,11 @@ def conn(empty_db: str) -> Iterator[psycopg.Connection]:
     """An open connection to the throwaway database."""
     with connect() as connection:
         yield connection
+
+
+@pytest.fixture
+def db(conn: psycopg.Connection) -> psycopg.Connection:
+    """A connection to a throwaway database that already has all the warehouse tables."""
+    init_schema(conn)
+    conn.commit()
+    return conn

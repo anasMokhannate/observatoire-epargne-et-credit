@@ -5,8 +5,7 @@ the AMMC (weekly mutual fund statistics) and Bank Al-Maghrib (monthly monetary a
 
 Design choices are in [docs/decisions.md](docs/decisions.md).
 
-**Status:** milestone 1 of 10. The project runs in Docker and the empty warehouse can be created. No data
-is downloaded yet.
+**Status:** milestone 2 of 10. Files are downloaded from data.gov.ma and logged; they are not read yet.
 
 ## Run it
 
@@ -18,6 +17,17 @@ docker compose up -d postgres        # start the warehouse
 docker compose build pipeline        # Python, Java and Spark; run again when requirements.txt changes
 docker compose run --rm pipeline python -m pipeline init-db   # create schemas and tables
 ```
+
+Download files and see what the warehouse holds:
+
+```bash
+docker compose run --rm pipeline python -m pipeline ingest --group ammc_weekly_opcvm --limit 1   # one file per year
+docker compose run --rm pipeline python -m pipeline ingest      # everything in config/sources.yml
+docker compose run --rm pipeline python -m pipeline status
+```
+
+`ingest` only downloads new or changed files, so it is safe to run again. Files are stored in `data/raw/` and
+each download is logged in the `raw.manifest` table.
 
 Your code is mounted in the container, so code changes need no rebuild.
 

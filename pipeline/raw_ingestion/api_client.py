@@ -43,6 +43,12 @@ class CkanError(RuntimeError):
 
 
 class CkanClient:
+    """Client for one CKAN portal (data.gov.ma by default).
+
+    Every successful request is followed by a pause (`pause_seconds`) so a long run never floods
+    the portal. Tests pass `pause_seconds=0` and a fake `session`.
+    """
+
     def __init__(
         self,
         base_url: str = CKAN_BASE_URL,
@@ -53,7 +59,8 @@ class CkanClient:
     ):
         self.base_url = base_url.rstrip("/")
         self.session = session or requests.Session()
-        self.session.headers.setdefault("User-Agent", USER_AGENT)
+        # Plain assignment: requests already sets "python-requests/x.y", so setdefault would keep it
+        self.session.headers["User-Agent"] = USER_AGENT
         self.timeout = timeout
         self.retries = retries
         self.pause_seconds = pause_seconds

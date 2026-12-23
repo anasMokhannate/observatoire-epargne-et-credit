@@ -20,3 +20,9 @@
 | 2026-12-22 | A file found on disk without a manifest row is logged, not written again | It can only come from a run stopped between writing and committing; the bytes are the same since the path holds their hash. |
 | 2026-12-22 | `status` returns exit code 0 even when files are quarantined | It reports; the command that quarantines (`silver`) is the one that fails. |
 | 2026-12-22 | `--limit` picks the most recently *modified* files, as the brief says | Years before 2024 were uploaded in bulk in December 2024, so for them it picks an arbitrary week, not the last one. Fine for sampling layouts. |
+| 2026-12-23 | `parse_number` raises an error on text that is not a number, instead of returning None | A label where a number is expected means the parser misread the layout; None would hide it. |
+| 2026-12-23 | Numeric cells keep their exact value in `value_num` and the shortest exact text (`repr`) in `value_text` | Nothing is rounded or invented; text and number always agree. |
+| 2026-12-23 | Cells of a merged area are all flagged `is_merged`, but only the top-left one holds a value | That is how Excel stores them; empty cells are not stored. |
+| 2026-12-23 | `xlsx` text boxes: pieces of a paragraph joined as is, paragraphs separated by a line break | The AMMC title is split in pieces that carry their own spaces. |
+| 2026-12-23 | Zip archives are refused by bronze for now (`error`) | Their content (probably a whole year of weekly files) is decided in milestone 5. |
+| 2026-12-23 | Two real files are kept as test fixtures: the `.xls` of the brief and an `.xlsx` of the same layout | Both readers are tested on real data. |

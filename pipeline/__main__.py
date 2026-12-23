@@ -11,6 +11,7 @@ from .config import RAW_DIR, ConfigError, load_sources
 from .raw_ingestion.api_client import CkanClient
 from .raw_ingestion.ingest import run_ingest
 from .status import status_report
+from .transform.bronze import run_bronze
 from .warehouse import connect, init_schema
 
 
@@ -52,6 +53,16 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     return 1 if summary.failures else 0
 
 
+def cmd_bronze(args: argparse.Namespace) -> int:
+    """Copy the cells and text boxes of downloaded files into bronze.
+
+    Input: the parsed argument `rebuild`. Output: exit code 0, or 1 if any file was unreadable.
+    """
+    with connect() as conn:
+        summary = run_bronze(conn, RAW_DIR, rebuild=args.rebuild)
+    return 1 if summary.errors else 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     """Print what the warehouse holds. Output: exit code 0."""
     with connect() as conn:
@@ -84,6 +95,10 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--dataset", action="append", help="only this dataset (repeatable)")
     ingest.add_argument("--limit", type=positive_int, help="only the N most recent files per dataset")
     ingest.set_defaults(func=cmd_ingest)
+
+    bronze = commands.add_parser("bronze", help="copy cells and text boxes of downloaded files")
+    bronze.add_argument("--rebuild", action="store_true", help="reload every file, not only new ones")
+    bronze.set_defaults(func=cmd_bronze)
 
     status = commands.add_parser("status", help="show what the warehouse holds")
     status.set_defaults(func=cmd_status)

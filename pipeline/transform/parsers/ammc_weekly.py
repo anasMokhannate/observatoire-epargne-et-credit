@@ -1,7 +1,11 @@
-"""Parser for the AMMC weekly OPCVM statistics (layout documented in docs/phase0_findings.md).
+"""Parser for the AMMC weekly OPCVM statistics (layout: PROJECT_BRIEF section 6, docs/phase0_findings.md).
+
+Input: the bronze cells and text boxes of one file. Output: one row per fund category and one
+row per asset line, for the week of the file.
 
 Tables are located by their title text and columns by their header label, never by fixed
 position. Anything unexpected raises LayoutError so the file is quarantined, not guessed.
+This module reads no file and no database, so it can be tested on its own and run inside Spark.
 """
 
 from __future__ import annotations
@@ -14,7 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..config import SEEDS_DIR
+from ...config import SEEDS_DIR
 from ..normalize import label_key, norm, parse_number, slug
 from . import LayoutError
 
@@ -62,6 +66,12 @@ DATE_IN_NAME = re.compile(r"(?<!\d)(\d{2})[-_.]?(\d{2})[-_.]?(20\d{2})(?!\d)")
 
 @dataclass
 class ParsedWeek:
+    """Everything read from one weekly file.
+
+    `categories` has the columns of CATEGORY_COLUMNS (the `total` row included) and `assets`
+    those of ASSET_COLUMNS. The caller adds `file_id`; `sheet_name` and `date_source` are here.
+    """
+
     as_of_date: date
     date_source: str  # 'textbox' or 'filename'
     sheet_name: str
@@ -70,6 +80,7 @@ class ParsedWeek:
 
 
 def load_category_map(path: Path = SEEDS_DIR / "fund_category_map.csv") -> dict[str, str]:
+    """Read the seed that maps normalised AMMC labels to category codes: `{"obligations ct": "oct", ...}`."""
     with open(path, encoding="utf-8") as f:
         return {row["label_key"]: row["category_code"] for row in csv.DictReader(f)}
 
@@ -78,15 +89,27 @@ def load_category_map(path: Path = SEEDS_DIR / "fund_category_map.csv") -> dict[
 
 
 def date_from_texts(texts: list[str]) -> date | None:
+    """Date of the title text box, e.g. `STATISTIQUES OPCVM HEBDOMADAIRES AU 27/11/2026` -> 2026-11-27.
+
+    Input: the text boxes of the file. Output: the first date found, or None. A match that is not
+    a real date (31/02) counts as no date, so the file name can still be used.
+    """
     for text in texts:
         m = DATE_IN_TEXT.search(norm(text))
         if m:
             d, mth, y = map(int, m.groups())
-            return date(y, mth, d)
+            try:
+                return date(y, mth, d)
+            except ValueError:
+                return None
     return None
 
 
 def date_from_name(name: str | None) -> date | None:
+    """Date in a file name: `02-01-2026`, `02012026`, `15.05.2020`... Day comes first, then month.
+
+    The year must start with 20, and the digits must not be part of a longer number.
+    """
     if not name:
         return None
     m = DATE_IN_NAME.search(name)
@@ -100,6 +123,11 @@ def date_from_name(name: str | None) -> date | None:
 
 
 def resolve_as_of_date(texts: list[str], resource_name: str | None) -> tuple[date, str]:
+    """Week of the file and where it was found: (`date`, `textbox` or `filename`).
+
+    The text box wins, since it is inside the file; the name is a fallback. If both exist and
+    disagree, nobody can tell which is right, so the file is quarantined.
+    """
     in_text, in_name = date_from_texts(texts), date_from_name(resource_name)
     if in_text and in_name and in_text != in_name:
         raise LayoutError(f"as-of date mismatch: text box says {in_text}, file name says {in_name}")
@@ -117,6 +145,7 @@ class Grid:
     """Cells of one sheet, addressable by (row, col)."""
 
     def __init__(self, cells: pd.DataFrame):
+        """Index the cells by position. Input: bronze cells of one sheet."""
         self.text: dict[tuple[int, int], str] = {}
         self.num: dict[tuple[int, int], float | None] = {}
         for r, c, t, n in cells[["row", "col", "value_text", "value_num"]].itertuples(index=False):
@@ -125,15 +154,21 @@ class Grid:
         self.max_row = max((r for r, _ in self.text), default=-1)
 
     def row_cells(self, r: int) -> list[tuple[int, str]]:
+        """(column, text) of the non-blank cells of row `r`, left to right."""
         return sorted((c, t) for (rr, c), t in self.text.items() if rr == r and norm(t))
 
     def find_title(self, title: str, start: int = 0) -> int:
+        """First row, from `start`, with a cell whose normalised text starts with `title`."""
         for r in range(start, self.max_row + 1):
             if any(norm(t).startswith(title) for _, t in self.row_cells(r)):
                 return r
         raise LayoutError(f"table title not found: '{title}'")
 
     def find_header(self, after: int, first_label: str = "categorie", within: int = 5) -> tuple[int, int]:
+        """(row, column) of the cell reading `first_label` within `within` rows from `after`.
+
+        That cell starts the header row, and its column holds the row labels.
+        """
         for r in range(after, min(after + within, self.max_row) + 1):
             for c, t in self.row_cells(r):
                 if norm(t) == first_label:
@@ -141,10 +176,15 @@ class Grid:
         raise LayoutError(f"header row with '{first_label}' not found after row {after}")
 
     def number(self, r: int, c: int) -> float | None:
-        return parse_number(self.text.get((r, c)), self.num.get((r, c)))
+        """Number in cell (r, c), None if blank or marked missing; LayoutError if it holds a label."""
+        try:
+            return parse_number(self.text.get((r, c)), self.num.get((r, c)))
+        except ValueError as exc:
+            raise LayoutError(f"cell ({r}, {c}): {exc}") from None
 
 
 def _header_columns(grid: Grid, header_row: int, wanted: dict[str, str], table: str) -> dict[str, int]:
+    """Column of each wanted header: `{"net_assets_mad": 3, ...}`. A missing header is a LayoutError."""
     found = {norm(t): c for c, t in grid.row_cells(header_row)}
     missing = [h for h in wanted if h not in found]
     if missing:
@@ -154,7 +194,12 @@ def _header_columns(grid: Grid, header_row: int, wanted: dict[str, str], table: 
 
 def _category_rows(grid: Grid, header_row: int, label_col: int, cat_map: dict[str, str], table: str,
                    stop_at_total: bool) -> list[tuple[int, str, str]]:
-    """(row, category_code, raw label) for consecutive rows below the header."""
+    """(row, category_code, raw label) for consecutive rows below the header.
+
+    Reading stops at a blank label, or after the `total` row when `stop_at_total`. An unknown
+    label raises LayoutError, except after at least one category in a table without a total,
+    where it is a footnote.
+    """
     rows, r = [], header_row + 1
     while r <= grid.max_row:
         raw = grid.text.get((r, label_col))
@@ -178,6 +223,7 @@ def _category_rows(grid: Grid, header_row: int, label_col: int, cat_map: dict[st
 
 
 def _parse_net_assets(grid: Grid, cat_map: dict[str, str]) -> pd.DataFrame:
+    """Table 1: fund count, net assets, share and changes, one row per category plus `total`."""
     title = grid.find_title(TITLE_NET_ASSETS)
     hdr, label_col = grid.find_header(title + 1)
     cols = _header_columns(grid, hdr, NET_ASSETS_HEADERS, "net assets")
@@ -192,6 +238,7 @@ def _parse_net_assets(grid: Grid, cat_map: dict[str, str]) -> pd.DataFrame:
 
 
 def _parse_indices(grid: Grid, cat_map: dict[str, str]) -> pd.DataFrame:
+    """Table 2: performance index and its changes. No row for `contractuel` nor `total`."""
     title = grid.find_title(TITLE_INDICES)
     hdr, label_col = grid.find_header(title + 1)
     cols = _header_columns(grid, hdr, INDEX_HEADERS, "indices")
@@ -204,6 +251,7 @@ def _parse_indices(grid: Grid, cat_map: dict[str, str]) -> pd.DataFrame:
 
 
 def _parse_flows(grid: Grid, cat_map: dict[str, str]) -> pd.DataFrame:
+    """Table 4: subscriptions and redemptions. Transposed: categories are columns, measures rows."""
     title = grid.find_title(TITLE_FLOWS)
     hdr, label_col = grid.find_header(title, within=3)
     # Categories are columns here. Unlabelled columns are ignored on purpose:
@@ -230,6 +278,11 @@ def _parse_flows(grid: Grid, cat_map: dict[str, str]) -> pd.DataFrame:
 
 
 def _parse_assets(grid: Grid) -> pd.DataFrame:
+    """Table 3: total assets by type of security, all funds together.
+
+    `VC ...` lines belong to `Valeurs cotées`, `VNC ...` lines to `Valeurs non cotées`; the other
+    lines have no parent. The table must end with `Actif total`.
+    """
     title = grid.find_title(TITLE_ASSETS)
     hdr, label_col = grid.find_header(title + 1)
     cols = _header_columns(grid, hdr, ASSET_HEADERS, "assets")
@@ -262,7 +315,13 @@ def _parse_assets(grid: Grid) -> pd.DataFrame:
 
 def parse(cells: pd.DataFrame, texts: list[str], resource_name: str | None,
           cat_map: dict[str, str] | None = None) -> ParsedWeek:
-    """Parse one AMMC weekly file from its bronze cells and text boxes."""
+    """Parse one AMMC weekly file from its bronze cells and text boxes.
+
+    Inputs: the cells (bronze columns, any number of sheets), the text boxes, the file's display
+    name (date fallback), and optionally the category map (read from the seed when omitted).
+    Output: a ParsedWeek. Raises LayoutError for anything unexpected.
+    The sheet is the only one holding the net-assets title, so extra sheets are tolerated.
+    """
     cat_map = cat_map or load_category_map()
     sheets = cells.groupby("sheet_index")
     candidates = [g for _, g in sheets if g["value_text"].map(norm).str.startswith(TITLE_NET_ASSETS).any()]

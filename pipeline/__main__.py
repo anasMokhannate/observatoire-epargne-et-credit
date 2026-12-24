@@ -63,6 +63,24 @@ def cmd_bronze(args: argparse.Namespace) -> int:
     return 1 if summary.errors else 0
 
 
+def cmd_silver(args: argparse.Namespace) -> int:
+    """Parse the AMMC files with Spark into the silver tables.
+
+    Output: exit code 0, or 1 if any file was quarantined. Spark is imported here, not at the top
+    of the file, so the other commands start without loading it.
+    """
+    from .transform.spark.session import get_spark
+    from .transform.spark.silver_ammc import run_silver
+
+    spark = get_spark("silver_ammc")
+    try:
+        with connect() as conn:
+            summary = run_silver(spark, conn)
+    finally:
+        spark.stop()
+    return 1 if summary.quarantined else 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     """Print what the warehouse holds. Output: exit code 0."""
     with connect() as conn:
@@ -99,6 +117,9 @@ def build_parser() -> argparse.ArgumentParser:
     bronze = commands.add_parser("bronze", help="copy cells and text boxes of downloaded files")
     bronze.add_argument("--rebuild", action="store_true", help="reload every file, not only new ones")
     bronze.set_defaults(func=cmd_bronze)
+
+    silver = commands.add_parser("silver", help="parse AMMC files into silver tables (Spark)")
+    silver.set_defaults(func=cmd_silver)
 
     status = commands.add_parser("status", help="show what the warehouse holds")
     status.set_defaults(func=cmd_status)

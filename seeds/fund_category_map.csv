@@ -1,0 +1,8 @@
+label_key,category_code,label_fr,label_en,risk_rank
+actions,actions,Actions,Equity,5
+diversifies,diversifie,Diversifiés,Diversified,4
+monetaire,monetaire,Monétaire,Money market,1
+obligations ct,oct,Obligations CT,Short-term bonds,2
+obligations mlt,omlt,Obligations MLT,Medium/long-term bonds,3
+contractuel,contractuel,Contractuel,Contractual,3
+total,total,Total,Total,

@@ -5,8 +5,8 @@ the AMMC (weekly mutual fund statistics) and Bank Al-Maghrib (monthly monetary a
 
 Design choices are in [docs/decisions.md](docs/decisions.md).
 
-**Status:** milestone 3 of 10. Files are downloaded from data.gov.ma and every cell is copied into Postgres;
-the tables inside them are not interpreted yet.
+**Status:** milestone 4 of 10. AMMC files are downloaded, copied into Postgres and parsed with Spark into clean
+weekly tables (`silver`). Analysis tables and the dashboard come later.
 
 ## Run it
 
@@ -25,6 +25,7 @@ Download files and see what the warehouse holds:
 docker compose run --rm pipeline python -m pipeline ingest --group ammc_weekly_opcvm --limit 1   # one file per year
 docker compose run --rm pipeline python -m pipeline ingest      # everything in config/sources.yml
 docker compose run --rm pipeline python -m pipeline bronze      # copy every cell and text box into Postgres
+docker compose run --rm pipeline python -m pipeline silver      # parse AMMC files into clean tables (Spark)
 docker compose run --rm pipeline python -m pipeline status
 ```
 

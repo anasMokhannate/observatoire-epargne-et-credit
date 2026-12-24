@@ -26,3 +26,9 @@
 | 2026-12-23 | `xlsx` text boxes: pieces of a paragraph joined as is, paragraphs separated by a line break | The AMMC title is split in pieces that carry their own spaces. |
 | 2026-12-23 | Zip archives are refused by bronze for now (`error`) | Their content (probably a whole year of weekly files) is decided in milestone 5. |
 | 2026-12-23 | Two real files are kept as test fixtures: the `.xls` of the brief and an `.xlsx` of the same layout | Both readers are tested on real data. |
+| 2026-12-23 | The AMMC silver tables are rebuilt completely on each `silver` run (TRUNCATE, then insert) | ~550 small files parse in seconds; a full rebuild can leave neither duplicates nor stale rows. Not atomic, but silver can always be rebuilt from bronze. |
+| 2026-12-23 | Spark's `applyInPandas` returns one combined schema with a `kind` column (category, asset, quarantine) | One pass over each file gives the three outputs; they are split afterwards. |
+| 2026-12-23 | Only `LayoutError` quarantines a file; any other error stops the job | A layout problem concerns one file; any other error is a bug, which must not look like bad data. |
+| 2026-12-23 | Spark writes into tables created by `schema.sql` (`truncate=true`), never creates them | Column types stay those chosen in `schema.sql`. |
+| 2026-12-23 | The connection used next to Spark commits before Spark writes | An open transaction that has read a table blocks Spark's TRUNCATE forever (seen in testing). |
+| 2026-12-23 | The parser was moved from `raw_ingestion/parsers/` to `transform/parsers/ammc_weekly.py`, logic unchanged | Layout of the brief. Added: docstrings; an unreadable number or an impossible date becomes a `LayoutError`. |
